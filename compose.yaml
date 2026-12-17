@@ -1,0 +1,82 @@
+# Local use only. Ports are published on the host's loopback address.
+name: fraudlens
+
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+# A missing file is an error instead of Docker creating an empty directory.
+x-bind: &bind
+  type: bind
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  api:
+    <<: *hardening
+    build: .
+    image: fraudlens:local
+    command: ["python", "-m", "fraudlens.api"]
+    environment:
+      FRAUDLENS_DEPLOYMENT: compose
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Stage 8 pipeline, manifest and threshold report.
+      - <<: *bind
+        source: ./artifacts/evaluation
+        target: /app/artifacts/evaluation
+      # Reservation manifest (hashes only): provenance cross-check.
+      - <<: *bind
+        source: ./data/splits/split_metadata.json
+        target: /app/data/splits/split_metadata.json
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  dashboard:
+    <<: *hardening
+    image: fraudlens:local
+    pull_policy: never
+    command:
+      - python
+      - -m
+      - streamlit
+      - run
+      - fraudlens/dashboard.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+    environment:
+      FRAUDLENS_DEPLOYMENT: compose
+      FRAUDLENS_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      # Only the two reports the analysis views read: no pipeline in this service.
+      - <<: *bind
+        source: ./artifacts/evaluation/test_report.json
+        target: /app/artifacts/evaluation/test_report.json
+      - <<: *bind
+        source: ./artifacts/explainability/explanation_report.json
+        target: /app/artifacts/explainability/explanation_report.json
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 40s

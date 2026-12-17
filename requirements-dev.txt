@@ -1,0 +1,7 @@
+# Everything needed to develop, explain and test.
+-r requirements.txt
+httpx2==2.18.1
+pytest==9.2.0
+pyyaml==6.0.5
+ruff==0.17.7
+shap==0.54.1

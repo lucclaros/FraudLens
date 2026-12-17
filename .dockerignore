@@ -1,0 +1,7 @@
+# Allow-list: everything is excluded unless named here, so the dataset, the
+# splits, .venv, credentials and generated results never reach the build.
+*
+!requirements.txt
+!constraints.txt
+!.streamlit/config.toml
+!fraudlens/*.py

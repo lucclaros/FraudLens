@@ -1,0 +1,16 @@
+# Local-only dashboard: loopback address, no usage statistics, light theme
+# (the chart colors are validated against a light surface).
+[server]
+address = "127.0.0.1"
+headless = true
+
+[browser]
+serverAddress = "127.0.0.1"
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+base = "light"
+primaryColor = "#2a78d6"
